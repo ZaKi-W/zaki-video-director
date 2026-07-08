@@ -1,37 +1,39 @@
 # zaki-video-director
 
-Zaki's Codex Skill for directing high-density talking-head videos from source video and SRT subtitles.
+Zaki 的 Codex Skill：把口播视频和 SRT 字幕，变成一套“导演方案 → Remotion 实现 → 预览修改 → 渲染成片”的工作流。
 
-## What It Does
+## 它能做什么
 
-`zaki-video-director` turns a talking-head recording and an SRT subtitle file into a director-approved Remotion video workflow:
+`zaki-video-director` 不是简单套模板，而是按导演流程处理口播视频：
 
-1. ask required intake questions;
-2. inspect media and subtitle timing;
-3. create a timestamped director's plan;
-4. wait for approval;
-5. implement the approved plan in Remotion;
-6. provide a Remotion preview URL;
-7. revise from feedback until approved;
-8. render the final film only when explicitly requested.
+1. 先询问视频方向、人物位置、舞台编排倾向等必要信息；
+2. 探测视频尺寸、帧率、时长和字幕时间轴；
+3. 根据口播语义生成带时间戳的导演方案；
+4. 等你确认方案；
+5. 用 Remotion 实现确认后的方案；
+6. 给你 Remotion 预览地址；
+7. 根据你的反馈继续修改，并再次给预览地址；
+8. 只有在你明确要求时，才渲染最终成片。
 
-## Install
+## 安装
 
-From this repository:
+在这个仓库目录下运行：
 
 ```bash
 python3 scripts/install_skill.py --replace
 ```
 
-This creates a symlink at:
+安装后会创建这个软链接：
 
 ```text
 ~/.codex/skills/zaki-video-director
 ```
 
-## Basic Usage
+之后就可以在 Codex 里用 `$zaki-video-director` 调用。
 
-In Codex, ask:
+## 基本用法
+
+可以这样对 Codex 说：
 
 ```text
 使用 $zaki-video-director 处理这个口播视频：
@@ -44,66 +46,123 @@ In Codex, ask:
 先出导演方案，不要直接实现。
 ```
 
-## Required Intake
+## 开始前必问信息
 
-The Skill always asks these before planning:
+这个 Skill 在生成方案前一定会确认：
 
-1. source video orientation: horizontal or vertical;
-2. final output orientation: horizontal or vertical;
-3. speaker position in the source: left, right, or center;
-4. speaker staging preference:
-   - `1`: speaker always full-screen; effects avoid the portrait and float over/around the speaker;
-   - `2`: speaker full-screen most of the time; staged layouts only occasionally;
-   - `3`: balanced direction with full-screen, side layouts, and corner windows;
-   - `4`: staged layouts most of the time; full-screen only occasionally;
-   - `5`: speaker always staged; never full-screen;
-   - `6`: AI chooses freely without a preset staging limit;
-5. whether the speaker position changes during the recording.
+1. 源视频是横屏还是竖屏；
+2. 最终成片要横屏还是竖屏；
+3. 人物在源视频里是左侧、右侧还是中间；
+4. 人物舞台编排倾向：
+   - `1`：人物始终全屏，特效避开人像，浮现在人物之上或周围；
+   - `2`：人物多数情况下全屏，少部分情况缩到左右或小窗；
+   - `3`：正常编排，全屏、左右、小窗均匀分布；
+   - `4`：多数情况使用舞台编排，少数情况人物全屏；
+   - `5`：始终使用舞台编排，人物不会全屏出现；
+   - `6`：AI 自由编排，不设限制；
+5. 人物位置在录制过程中是否有变化。
 
-Also provide the video path, SRT path, intended platform, and any visual style or brand constraints.
+你还需要提供：
 
-## Workflow Gates
+- 视频路径；
+- SRT 字幕路径；
+- 目标平台，比如抖音、B 站、视频号、YouTube；
+- 视觉风格或品牌要求，如果有的话。
 
-The workflow is intentionally gated:
+## 工作流 Gate
 
-1. **Gate 1: Intake**  
-   The Skill records orientation, speaker position, staging preference, paths, platform, and style constraints.
+这个 Skill 有几个强制 Gate，目的是避免一上来就乱写代码或乱裁画面。
 
-2. **Gate 2: Cross-Orientation Composition**  
-   If source and output orientations differ, the Skill proposes a concrete composition strategy and waits for approval.
+### Gate 1：信息问诊
 
-3. **Gate 3: Director's Plan Approval**  
-   The Skill saves a Markdown director's plan and stops. It does not implement code until you explicitly approve the plan.
+确认视频方向、人物位置、舞台倾向、素材路径、平台和风格要求。
 
-4. **Gate 4: Preview and Render Approval**  
-   After Remotion implementation, the Skill starts or reuses the Remotion preview server and gives you a preview URL. It waits for your instruction to revise or render.
+### Gate 2：跨方向构图确认
 
-## Revision and Render Rules
+如果源视频和最终成片方向不同，比如横屏转竖屏，Skill 必须先提出具体构图方案，并等你确认。
 
-- If you request a clear change, the Skill updates the implementation and gives you a new preview URL.
-- If your feedback is ambiguous, the Skill proposes a concrete revision plan and asks whether it is acceptable before editing.
-- The Skill renders the final film only when you explicitly ask to render/export.
-- If you ask to render without specifying resolution, it defaults to 2K and asks whether 2K is acceptable.
-- If you specify a resolution, it renders directly at that resolution.
-- Final rendering uses Remotion's own command-line render flow, such as `npx remotion render` or the project's Remotion-backed npm script.
+构图方案会说明：
 
-## Bundled Tools
+- 人物保留区域；
+- 信息安全区；
+- 字幕安全区；
+- 使用裁切、扩展背景、分屏、小窗还是其他策略；
+- 这个策略会牺牲什么画面信息。
 
-Probe media and optional subtitles:
+### Gate 3：导演方案确认
+
+Skill 会先保存一份 Markdown 导演方案，然后停下来等你确认。
+
+导演方案通常包含：
+
+- 已确认输入；
+- 媒体探测信息；
+- 创意方向和视觉语言；
+- 画布、构图和安全区；
+- 章节表；
+- 人物 stage-state 编排；
+- 带时间戳的 shot list；
+- 转场和信息递进逻辑；
+- Remotion 实现约束。
+
+只有你明确说“按这个实现”“approved”“可以实现”等，才会进入 Remotion 代码实现。
+
+### Gate 4：预览、修改和渲染确认
+
+Remotion 实现完成后，Skill 会启动或复用 Remotion 预览服务，并给你预览地址。
+
+然后它会停下来等你下一步指令：
+
+- 你说要修改，它就改完后继续给新的预览地址；
+- 你的修改意见不明确，它会先给具体修改方案，问你是否可行；
+- 你明确说“渲染成片”或 “render final”，它才会渲染最终视频。
+
+## 修改和渲染规则
+
+- 清楚的修改意见会直接执行。
+- 模糊的修改意见会先转成具体方案，再问你是否确认。
+- 预览通过、夸一句“不错”、或者沉默，都不等于允许渲染成片。
+- 如果你要求渲染但没有说分辨率，默认按 2K，并先问你是否可以。
+- 如果你说了分辨率，就直接按你指定的分辨率渲染。
+- 最终渲染必须使用 Remotion 自带命令，比如 `npx remotion render`，或项目里基于 Remotion 的 npm script。
+
+## 内置脚本
+
+探测视频和字幕：
 
 ```bash
 python3 scripts/probe_media.py /path/to/video.mp4 --srt /path/to/subtitles.srt
 ```
 
-Initialize or integrate the Remotion template:
+初始化或接入 Remotion 模板：
 
 ```bash
 python3 scripts/init_project.py /path/to/target --video /path/to/video.mp4 --srt /path/to/subtitles.srt
 ```
 
-## Notes
+安装 Skill：
 
-- The speaker remains the primary image; graphics explain or amplify the spoken idea.
-- Visuals are chosen from meaning first, not from a fixed UI skin.
-- The default fallback style is a clean editorial HUD, but users can specify visual direction.
-- The Skill avoids deep testing, full-film rendering, and visual comparisons unless explicitly requested.
+```bash
+python3 scripts/install_skill.py --replace
+```
+
+## 视觉系统
+
+这个 Skill 有自己的视觉系统，但不是固定皮肤。
+
+核心原则是：先从口播语义出发，再决定视觉表达。比如一个观点适合用数据对比，就做数据动画；适合用空间关系，就做舞台编排；适合用隐喻，就做可以被 Remotion 稳定实现的具象视觉。
+
+默认兜底风格是干净的 editorial HUD，也就是纪录片/数据分析式信息包装。但用户可以指定风格，比如：
+
+```text
+科技感、冷静数据新闻、苹果发布会式、B站知识区、金融分析、中文信息图、品牌色蓝白
+```
+
+指定风格后，Skill 会把风格转译成字体、色彩、信息层级、构图、动效节奏和具体视觉事件，而不是简单套一层 UI 皮。
+
+## 注意事项
+
+- 人物始终是主画面，特效和图形是用来解释或放大口播内容的。
+- 不要把视频做成动态 PPT、网页动效或后台仪表盘。
+- 不要反复用同一个 HUD 组件换文案、换颜色、换位置来冒充变化。
+- 默认不做深度测试、不渲染整片、不做视觉对比，除非你明确要求。
