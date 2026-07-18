@@ -22,6 +22,27 @@ def parse_rate(value: str) -> float | None:
         return None
 
 
+def display_rotation(stream: dict) -> int | None:
+    rotation = stream.get("tags", {}).get("rotate")
+    if rotation is None:
+        for side_data in stream.get("side_data_list", []):
+            if "rotation" in side_data:
+                rotation = side_data["rotation"]
+                break
+    try:
+        return int(round(float(rotation))) % 360 if rotation is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def display_orientation(width: int | None, height: int | None, rotation: int | None) -> tuple[int | None, int | None, str | None]:
+    if not width or not height:
+        return None, None, None
+    display_width, display_height = (height, width) if rotation in {90, 270} else (width, height)
+    orientation = "horizontal" if display_width > display_height else "vertical" if display_height > display_width else "square"
+    return display_width, display_height, orientation
+
+
 def srt_facts(path: Path) -> dict:
     text = path.read_text(encoding="utf-8-sig")
     blocks = [block for block in re.split(r"\r?\n\r?\n", text.strip()) if block.strip()]
@@ -55,7 +76,7 @@ def main() -> int:
 
     command = [
         "ffprobe", "-v", "error", "-show_entries",
-        "format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate",
+        "format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate:stream_tags=rotate:stream_side_data=rotation",
         "-of", "json", str(args.video),
     ]
     result = subprocess.run(command, check=True, capture_output=True, text=True)
@@ -63,9 +84,8 @@ def main() -> int:
     video_stream = next((s for s in raw.get("streams", []) if s.get("codec_type") == "video"), {})
     width = video_stream.get("width")
     height = video_stream.get("height")
-    orientation = None
-    if width and height:
-        orientation = "horizontal" if width > height else "vertical" if height > width else "square"
+    rotation = display_rotation(video_stream)
+    display_width, display_height, orientation = display_orientation(width, height, rotation)
 
     output = {
         "video": {
@@ -73,13 +93,16 @@ def main() -> int:
             "duration_seconds": float(raw.get("format", {}).get("duration", 0)),
             "width": width,
             "height": height,
+            "display_width": display_width,
+            "display_height": display_height,
+            "rotation_degrees": rotation,
             "orientation": orientation,
             "fps": parse_rate(video_stream.get("avg_frame_rate") or video_stream.get("r_frame_rate", "")),
             "codec": video_stream.get("codec_name"),
         },
         "streams": raw.get("streams", []),
         "srt": srt_facts(args.srt) if args.srt else None,
-        "note": "Orientation is metadata only. The Skill must still ask the user explicitly.",
+        "note": "Orientation uses display dimensions after applying rotation metadata. Ask the user only when it cannot be determined.",
     }
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0
@@ -87,4 +110,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

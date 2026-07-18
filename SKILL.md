@@ -1,6 +1,6 @@
 ---
 name: zaki-video-director
-description: Zaki's video director Skill for planning, implementing, previewing, revising, and rendering high-density talking-head videos from a source video and SRT subtitles. Use when Codex needs to create or revise a timestamped director's plan, decide horizontal or vertical composition, stage the speaker around graphics, build the approved plan in Remotion, provide a preview URL, iterate from user feedback, or render the final film. Always begin by explicitly asking the source orientation, desired output orientation, and whether the speaker is on the left, right, or center.
+description: Zaki's video director Skill for planning, implementing, previewing, revising, and rendering high-density talking-head videos from a source video and SRT subtitles. Use when Codex needs to create or revise a timestamped director's plan, automatically determine source orientation, decide horizontal or vertical output composition, stage the speaker around graphics, confirm card-native layout and color direction, build the approved plan in Remotion, provide a preview URL, iterate from user feedback, or render the final film. Begin by probing source orientation, then explicitly ask for the desired output orientation and whether the speaker is on the left, right, or center.
 ---
 
 # Zaki Video Director
@@ -19,23 +19,30 @@ Do not generate a director's plan or edit implementation code until Gate 1 is co
 
 ### Gate 1 — Mandatory intake
 
-Ask these questions every time, even when media metadata or visual inspection suggests the answers:
+First establish the source video and SRT paths, then run `scripts/probe_media.py` to determine source orientation from the display dimensions and rotation metadata. Do not ask the user for source orientation when the probe returns a valid horizontal, vertical, or square value. Ask only when the probe cannot determine a valid orientation.
 
-1. Is the source video horizontal or vertical?
+Complete this intake every time:
+
+1. Record the probed source orientation, dimensions, and rotation metadata. Ask the user only if the probe cannot determine a valid orientation.
 2. Should the final video be horizontal or vertical?
 3. Is the speaker positioned on the left, right, or center in the source?
-4. Which speaker staging preference should guide the edit?
+4. Ask in the user's language: “是否启用卡片式布局？（启用 / 不启用）”。Explain that it uses a tightly packed grid of visible cards, borderless content cells, and media cells. Only enable it after an explicit yes. This is the layout branch point: card-native layout is mutually exclusive with the regular speaker-staging presets.
+5. Only when card-native layout is not enabled, ask which speaker staging preference should guide the edit:
    - 1: speaker always full-screen; effects avoid the portrait and float over/around the speaker;
    - 2: speaker full-screen most of the time; use staged left/right/corner layouts only occasionally;
    - 3: normal direction; distribute full-screen, left/right, and corner layouts evenly;
    - 4: staged left/right/corner layouts most of the time; use full-screen only occasionally;
    - 5: speaker always in a staged layout; never show the speaker full-screen;
    - 6: AI chooses freely without a preset staging limit.
-5. Optionally: does the speaker's position change during the recording?
+   Never ask this question when card-native layout is enabled; do not ask the user to choose full-screen, side-stage, corner-stage, or another regular staging preset in that branch.
+6. Ask whether the speaker is shy or prefers to appear less prominently. If yes, record the preference and, except when the user selected option 1 (always full-screen), prioritize a smaller speaker window wherever the selected layout allows it. In card-native layout, use a smaller speaker media cell; in regular layouts, prefer `left`, `right`, `corner`, or compact `split` states over `full`.
+7. Ask in the user's language: “整体色系希望是浅色、暗色、你自己的想法，还是由 AI 自主决定？” Record the selected direction, palette, or reference.
 
-Record the answers in the director's plan. Treat the staging preference as a creative constraint on the stage-state map unless the user chooses option 6. Treat automated inspection only as a consistency check. If the answer conflicts with the file, report the discrepancy and ask the user to resolve it.
+Record the probe result and intake answers in the director's plan. When card-native layout is enabled, record the regular staging preference as not applicable and use the card-native grid as the staging constraint. Otherwise, treat the staging preference as a creative constraint on the stage-state map unless the user chooses option 6. Treat a shy-speaker preference as an override that prioritizes smaller windows for options 2–6; option 1 remains always full-screen. If a user-supplied source orientation conflicts with the probe result, report the discrepancy and ask the user to resolve it.
 
-Also establish the video and SRT paths, intended platform, and any explicit style or brand constraints. Do not repeat questions already answered in the current conversation.
+Never enable the card-native layout by default or infer consent from a visual reference: require the user's explicit confirmation. When it is enabled, follow [卡片原生编排](references/Remotion口播视频特效编排需求.md#卡片原生编排card-native-layout) and do not mix it with the regular speaker-staging flow. For the color direction, AI decision is permitted only when the user explicitly chooses it; record the chosen or generated palette in the plan before implementation.
+
+Also establish the intended platform and any explicit style or brand constraints. Do not repeat questions already answered in the current conversation.
 
 ### Gate 2 — Cross-orientation composition
 
@@ -50,7 +57,7 @@ Wait for explicit approval. Never silently crop to fill.
 
 ### Gate 3 — Director's plan approval
 
-Write the plan to a Markdown file in the target project. Always include media facts, intake answers, composition policy, stage states, chapters, timestamped shots, transitions, and implementation constraints.
+Write the plan to a Markdown file in the target project. Always include media facts, intake answers, the card-layout decision, speaker-visibility preference, color direction/palette, composition policy, stage states, chapters, timestamped shots, transitions, and implementation constraints.
 
 Stop after presenting the saved plan. Implement only after the user explicitly approves it or asks to implement an already approved plan. If the user requests revisions, update the plan first and wait again.
 
@@ -64,8 +71,8 @@ Render the final film only when the user explicitly asks to render/export the fi
 
 ## Run the workflow
 
-1. Complete Gate 1.
-2. Run `scripts/probe_media.py` to inspect duration, dimensions, frame rate, streams, and optional SRT timing.
+1. Establish the source video and SRT paths, then run `scripts/probe_media.py` to inspect duration, display dimensions, rotation, frame rate, streams, and optional SRT timing.
+2. Complete Gate 1: record the probed source orientation; obtain the explicit card-layout decision before asking regular staging preferences; obtain the color direction and speaker-visibility preference.
 3. Read the authoritative requirements document: [references/Remotion口播视频特效编排需求.md](references/Remotion口播视频特效编排需求.md).
 4. Read [references/directing-workflow.md](references/directing-workflow.md) and create the semantic beat map.
 5. Complete Gate 2 when orientations differ.
@@ -87,9 +94,12 @@ Do not render the entire film, run deep tests, or create visual comparisons unle
 - Use chapter-level speaker moves. Do not move the speaker for every sentence.
 - Put the main information opposite a left- or right-positioned speaker.
 - For a centered speaker, plan deliberate crops, side stages, picture-in-picture, or temporary hiding before placing central graphics.
+- For `@remotion/media`'s `<Video>`, set `objectFit="cover"` as a component prop whenever a video must fill a stage. Do not rely on `style={{objectFit: 'cover'}}`: the component defaults to `contain` and can overwrite the CSS value. Keep `width: '100%'`, `height: '100%'`, `display: 'block'`, and the desired `objectPosition` in the style, inside an overflow-hidden stage container.
+- Centralize speaker-video rendering in one reusable crop component. Before providing any preview, verify a side-stage and corner-stage frame have no video letterboxing inside their containers; the visible video must exactly fill the frame, with excess source area cropped rather than padded.
 - Never cover the face, mouth, or upper body with important information for sustained periods.
 - Advance information every 1–2 seconds and create a clear visual change every 2–4 seconds without repeating one UI pattern.
 - Prefer transforms, opacity, masks, SVG path progress, and deterministic frame interpolation.
+- Default to no accent lines. Do not use blue/orange strokes, diagonal slashes, underlines, or progress bars as visual padding or generic emphasis. Use a line only when it depicts a specific relationship or measured value in the current shot; give it explicit endpoints, keep it inside its composition, and keep it clear of text. If that relationship is not essential, remove the line rather than decorating with it.
 - Use Chinese for primary information when the source is Chinese; reserve English for supporting labels, names, and abbreviations.
 - Preserve user changes in existing projects. Do not overwrite files unless the user has authorized the exact replacement.
 

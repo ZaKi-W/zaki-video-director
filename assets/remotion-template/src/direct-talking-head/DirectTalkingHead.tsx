@@ -167,10 +167,10 @@ export const DirectTalkingHead: React.FC<DirectTalkingHeadProps> = ({
     <AbsoluteFill style={{background: '#f2efe8', overflow: 'hidden'}}>
       <Video
         src={staticFile(videoSrc)}
+        objectFit="cover"
         style={{
           width: '100%',
           height: '100%',
-          objectFit: 'cover',
           objectPosition,
         }}
       />
