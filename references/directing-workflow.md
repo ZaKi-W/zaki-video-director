@@ -19,15 +19,15 @@ Place this block near the top of every director's plan:
 - 最终成片方向：横屏 / 竖屏
 - 人物初始位置：左侧 / 右侧 / 中间
 - 卡片式布局：启用 / 不启用
-- 人物舞台倾向：卡片式布局时不适用；否则为 1 始终全屏 / 2 多数全屏 / 3 均衡编排 / 4 多数舞台编排 / 5 始终舞台编排 / 6 AI 自由编排
-- 人物出镜偏好：害羞（尽量小窗）/ 正常；始终全屏优先于害羞偏好
+- 人物出镜偏好：害羞（尽量小窗）/ 正常；害羞偏好优先于常规舞台倾向
+- 人物舞台倾向：卡片式布局时不适用；否则为 1 多数全屏 / 2 均衡编排 / 3 多数舞台编排 / 4 始终舞台编排 / 5 AI 自由编排
 - 输出规格：宽 × 高，fps
 - 源视频：路径
 - 字幕：路径
 - 构图策略：同方向 / 已确认的跨方向方案
 ```
 
-Determine source orientation with `scripts/probe_media.py`; do not ask the user when it returns a valid horizontal, vertical, or square orientation. Ask only when the probe cannot determine one. Never infer final orientation, initial speaker position, card-layout decision, or speaker-visibility preference without asking. Ask about card-native layout before regular speaker staging. If card-native layout is enabled, do not ask for a regular staging preference.
+Determine source orientation with `scripts/probe_media.py`; do not ask the user when it returns a valid horizontal, vertical, or square orientation. Ask only when the probe cannot determine one. Never infer final orientation, initial speaker position, card-layout decision, or speaker-visibility preference without asking. Ask about card-native layout, then speaker visibility, before regular speaker staging. If card-native layout is enabled, do not ask for a regular staging preference.
 
 ## Analysis
 
@@ -39,7 +39,7 @@ Determine source orientation with `scripts/probe_media.py`; do not ask the user 
 
 ## Stage planning
 
-When card-native layout is enabled, use the card-native grid as the speaker layout system and do not combine it with the regular states below. Place a shy speaker in a smaller media cell while preserving face, mouth, and subtitle safety.
+When card-native layout is enabled, use the card-native grid as the primary speaker layout system. Interleave only limited `full` shots for a chapter opening, emotional emphasis, or a center-stage turn; do not return to the regular staging flow. Place a shy speaker in a smaller media cell and avoid those optional `full` shots while preserving face, mouth, and subtitle safety.
 
 When card-native layout is not enabled, define a small vocabulary of reusable speaker states before designing shots:
 
@@ -53,14 +53,13 @@ Use a stage state across several consecutive beats. Change it only at a chapter 
 
 Apply the confirmed speaker staging preference when building the regular stage-state map:
 
-- `1`: keep `full` throughout; place effects over/around the portrait while preserving face, mouth, upper body, and subtitle safety;
-- `2`: use `full` as the default state, with `left`, `right`, `corner`, `hidden`, or `split` only for high-value moments;
-- `3`: balance `full`, side stages, and corner/split stages according to the narrative rhythm;
-- `4`: use side, corner, split, or temporary hidden stages as the default, with `full` reserved for emphasis or emotional reset;
-- `5`: never use `full`; keep the speaker in a deliberate staged layout throughout;
-- `6`: choose freely from the content, composition, and Remotion feasibility constraints.
+- `1`: use `full` as the default state, with `left`, `right`, `corner`, `hidden`, or `split` only for high-value moments;
+- `2`: balance `full`, side stages, and corner/split stages according to the narrative rhythm;
+- `3`: use side, corner, split, or temporary hidden stages as the default, with `full` reserved for emphasis or emotional reset;
+- `4`: never use `full`; keep the speaker in a deliberate staged layout throughout;
+- `5`: choose freely from the content, composition, and Remotion feasibility constraints.
 
-If the speaker is shy, this preference overrides options `2`–`6`: prioritize `left`, `right`, `corner`, or compact `split` states and use `full` only when the content makes it necessary. Option `1` remains always full-screen.
+If the speaker is shy, this preference overrides options `1`–`5`: prioritize `left`, `right`, `corner`, or compact `split` states and use `full` only when the content makes it necessary.
 
 For cross-orientation output, present the proposed canvas with numerical regions. Example:
 

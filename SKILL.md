@@ -26,21 +26,20 @@ Complete this intake every time:
 1. Record the probed source orientation, dimensions, and rotation metadata. Ask the user only if the probe cannot determine a valid orientation.
 2. Should the final video be horizontal or vertical?
 3. Is the speaker positioned on the left, right, or center in the source?
-4. Ask in the user's language: “是否启用卡片式布局？（启用 / 不启用）”。Explain that it uses a tightly packed grid of visible cards, borderless content cells, and media cells. Only enable it after an explicit yes. This is the layout branch point: card-native layout is mutually exclusive with the regular speaker-staging presets.
-5. Only when card-native layout is not enabled, ask which speaker staging preference should guide the edit:
-   - 1: speaker always full-screen; effects avoid the portrait and float over/around the speaker;
-   - 2: speaker full-screen most of the time; use staged left/right/corner layouts only occasionally;
-   - 3: normal direction; distribute full-screen, left/right, and corner layouts evenly;
-   - 4: staged left/right/corner layouts most of the time; use full-screen only occasionally;
-   - 5: speaker always in a staged layout; never show the speaker full-screen;
-   - 6: AI chooses freely without a preset staging limit.
+4. Ask in the user's language: “是否启用卡片式布局？（启用 / 不启用）”。Explain that it uses a tightly packed grid of visible cards, borderless content cells, and media cells. Only enable it after an explicit yes. This is the layout branch point: card-native layout bypasses the regular speaker-staging preset decision.
+5. Ask whether the speaker is shy or prefers to appear less prominently. Treat the answer as an explicit visibility constraint: if yes, prioritize a smaller speaker window wherever the selected layout allows it. In card-native layout, use a smaller speaker media cell and avoid optional full-screen shots; in regular layouts, interpret the chosen staging preference with a bias toward `left`, `right`, `corner`, or compact `split` states over `full`.
+6. Only when card-native layout is not enabled, ask which speaker staging preference should guide the edit within the recorded visibility constraint:
+   - 1: speaker full-screen most of the time; use staged left/right/corner layouts only occasionally;
+   - 2: normal direction; distribute full-screen, left/right, and corner layouts evenly;
+   - 3: staged left/right/corner layouts most of the time; use full-screen only occasionally;
+   - 4: speaker always in a staged layout; never show the speaker full-screen;
+   - 5: AI chooses freely without a preset staging limit.
    Never ask this question when card-native layout is enabled; do not ask the user to choose full-screen, side-stage, corner-stage, or another regular staging preset in that branch.
-6. Ask whether the speaker is shy or prefers to appear less prominently. If yes, record the preference and, except when the user selected option 1 (always full-screen), prioritize a smaller speaker window wherever the selected layout allows it. In card-native layout, use a smaller speaker media cell; in regular layouts, prefer `left`, `right`, `corner`, or compact `split` states over `full`.
 7. Ask in the user's language: “整体色系希望是浅色、暗色、你自己的想法，还是由 AI 自主决定？” Record the selected direction, palette, or reference.
 
-Record the probe result and intake answers in the director's plan. When card-native layout is enabled, record the regular staging preference as not applicable and use the card-native grid as the staging constraint. Otherwise, treat the staging preference as a creative constraint on the stage-state map unless the user chooses option 6. Treat a shy-speaker preference as an override that prioritizes smaller windows for options 2–6; option 1 remains always full-screen. If a user-supplied source orientation conflicts with the probe result, report the discrepancy and ask the user to resolve it.
+Record the probe result and intake answers in the director's plan. When card-native layout is enabled, record the regular staging preference as not applicable and use the card-native grid as the primary staging constraint. Otherwise, treat the staging preference as a creative constraint on the stage-state map unless the user chooses option 5. Treat a shy-speaker preference as the higher-priority visibility constraint for all regular staging preferences. If a user-supplied source orientation conflicts with the probe result, report the discrepancy and ask the user to resolve it.
 
-Never enable the card-native layout by default or infer consent from a visual reference: require the user's explicit confirmation. When it is enabled, follow [卡片原生编排](references/Remotion口播视频特效编排需求.md#卡片原生编排card-native-layout) and do not mix it with the regular speaker-staging flow. For the color direction, AI decision is permitted only when the user explicitly chooses it; record the chosen or generated palette in the plan before implementation.
+Never enable the card-native layout by default or infer consent from a visual reference: require the user's explicit confirmation. When it is enabled, follow [卡片原生编排](references/Remotion口播视频特效编排需求.md#卡片原生编排card-native-layout). Use the card-native grid as the default; it may intersperse only limited regular full-screen shots for a chapter opening, emotional emphasis, or a center-stage turn, but must not switch back to the regular speaker-staging flow. For the color direction, AI decision is permitted only when the user explicitly chooses it; record the chosen or generated palette in the plan before implementation.
 
 Also establish the intended platform and any explicit style or brand constraints. Do not repeat questions already answered in the current conversation.
 
