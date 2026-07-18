@@ -1,4 +1,4 @@
 interface:
   display_name: "Zaki 视频导演"
   short_description: "Zaki 的口播视频导演工作流：问诊、方案、Remotion 预览、修改和渲染"
-  default_prompt: "使用 $zaki-video-director 分析我的口播视频和字幕，先完成方向、人物位置和舞台倾向问诊，再生成导演方案；确认后实现 Remotion 预览，并根据反馈修改或渲染成片。"
+  default_prompt: "使用 $zaki-video-director 分析我的口播视频和字幕，先自动探测源视频方向，再确认成片方向、人物位置、是否启用卡片式布局、出镜偏好和整体色系，再生成导演方案；确认后实现 Remotion 预览。"

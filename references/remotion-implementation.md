@@ -32,6 +32,27 @@ The starter is intentionally neutral. Replace example scenes with the approved p
 - Centralize orientation-aware geometry rather than scattering magic coordinates.
 - Keep captions above graphics and define a caption safe area per orientation.
 
+## Speaker-stage video crop
+
+`@remotion/media`'s `<Video>` defaults to `objectFit="contain"`. When a speaker video must fill a side, corner, or full-frame stage, set the component prop explicitly; CSS `style.objectFit` alone is not sufficient because the component can overwrite it with its default.
+
+```tsx
+<div style={{overflow: 'hidden', borderRadius: 42, width: 665, height: 750}}>
+  <Video
+    src={staticFile(videoSrc)}
+    objectFit="cover"
+    style={{
+      display: 'block',
+      width: '100%',
+      height: '100%',
+      objectPosition: '50% 50%',
+    }}
+  />
+</div>
+```
+
+Centralize this pattern in a single speaker-video component. Before handing off a preview, inspect representative side and corner stages: the actual video must fill the stage bounds exactly, and any excess source background must be cropped rather than leaving top/bottom or side padding.
+
 ## Existing projects
 
 Inspect package versions and conventions before integration. Preserve user code and dependencies. Add only missing Remotion packages required by the approved implementation. Never replace the existing root, package manifest, configuration, or public assets without explicit authorization.

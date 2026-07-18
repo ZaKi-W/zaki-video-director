@@ -15,18 +15,19 @@ Place this block near the top of every director's plan:
 ```md
 ## 已确认输入
 
-- 源视频方向：横屏 / 竖屏
+- 源视频方向：自动探测的横屏 / 竖屏 / 方形（记录显示尺寸与旋转元数据）
 - 最终成片方向：横屏 / 竖屏
 - 人物初始位置：左侧 / 右侧 / 中间
-- 人物舞台倾向：1 始终全屏 / 2 多数全屏 / 3 均衡编排 / 4 多数舞台编排 / 5 始终舞台编排 / 6 AI 自由编排
-- 人物位置变化：无 / 有（说明时间段）
+- 卡片式布局：启用 / 不启用
+- 人物舞台倾向：卡片式布局时不适用；否则为 1 始终全屏 / 2 多数全屏 / 3 均衡编排 / 4 多数舞台编排 / 5 始终舞台编排 / 6 AI 自由编排
+- 人物出镜偏好：害羞（尽量小窗）/ 正常；始终全屏优先于害羞偏好
 - 输出规格：宽 × 高，fps
 - 源视频：路径
 - 字幕：路径
 - 构图策略：同方向 / 已确认的跨方向方案
 ```
 
-Never infer source orientation, final orientation, initial speaker position, or speaker staging preference without asking.
+Determine source orientation with `scripts/probe_media.py`; do not ask the user when it returns a valid horizontal, vertical, or square orientation. Ask only when the probe cannot determine one. Never infer final orientation, initial speaker position, card-layout decision, or speaker-visibility preference without asking. Ask about card-native layout before regular speaker staging. If card-native layout is enabled, do not ask for a regular staging preference.
 
 ## Analysis
 
@@ -38,7 +39,9 @@ Never infer source orientation, final orientation, initial speaker position, or 
 
 ## Stage planning
 
-Define a small vocabulary of reusable speaker states before designing shots:
+When card-native layout is enabled, use the card-native grid as the speaker layout system and do not combine it with the regular states below. Place a shy speaker in a smaller media cell while preserving face, mouth, and subtitle safety.
+
+When card-native layout is not enabled, define a small vocabulary of reusable speaker states before designing shots:
 
 - `full`: source fills the canvas;
 - `left` / `right`: cropped speaker window with the information field opposite;
@@ -48,7 +51,7 @@ Define a small vocabulary of reusable speaker states before designing shots:
 
 Use a stage state across several consecutive beats. Change it only at a chapter boundary, narrative turn, center-stage event, or material change in information direction.
 
-Apply the confirmed speaker staging preference when building the stage-state map:
+Apply the confirmed speaker staging preference when building the regular stage-state map:
 
 - `1`: keep `full` throughout; place effects over/around the portrait while preserving face, mouth, upper body, and subtitle safety;
 - `2`: use `full` as the default state, with `left`, `right`, `corner`, `hidden`, or `split` only for high-value moments;
@@ -56,6 +59,8 @@ Apply the confirmed speaker staging preference when building the stage-state map
 - `4`: use side, corner, split, or temporary hidden stages as the default, with `full` reserved for emphasis or emotional reset;
 - `5`: never use `full`; keep the speaker in a deliberate staged layout throughout;
 - `6`: choose freely from the content, composition, and Remotion feasibility constraints.
+
+If the speaker is shy, this preference overrides options `2`–`6`: prioritize `left`, `right`, `corner`, or compact `split` states and use `full` only when the content makes it necessary. Option `1` remains always full-screen.
 
 For cross-orientation output, present the proposed canvas with numerical regions. Example:
 
