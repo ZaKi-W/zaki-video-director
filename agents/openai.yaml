@@ -1,4 +1,4 @@
 interface:
   display_name: "Zaki 视频导演"
-  short_description: "Zaki 的口播视频导演工作流：问诊、方案、Remotion 预览、修改和渲染"
-  default_prompt: "使用 $zaki-video-director 分析我的口播视频和字幕，先自动探测源视频方向，再确认成片方向、人物位置、是否启用卡片式布局、出镜偏好和整体色系，再生成导演方案；确认后实现 Remotion 预览。"
+  short_description: "SRT 驱动的全屏 Editorial、卡片舞台与无人像视频导演"
+  default_prompt: "使用 $zaki-video-director 根据当前工作区的 SRT 制作视频：有明确口播视频时采用 talking-head，全屏镜头使用用户确认侧的 Editorial Overlay，未选择时默认左侧并预留右侧给未来素材；同一段落的单侧黑底 rail 常驻，特效内容连续且互斥切换，不把黑底绑进每个镜头。非全屏镜头使用卡片原生舞台。没有视频时先确认是否采用静音的 subtitle-only 无人像模式。先生成导演方案，确认后再实现 Remotion 预览。"

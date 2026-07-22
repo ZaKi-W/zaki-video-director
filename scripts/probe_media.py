@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect video metadata and optional SRT timing without modifying inputs."""
+"""Inspect optional video metadata and required subtitle timing facts."""
 
 from __future__ import annotations
 
@@ -43,52 +43,79 @@ def display_orientation(width: int | None, height: int | None, rotation: int | N
     return display_width, display_height, orientation
 
 
+TIMESTAMP_PATTERN = re.compile(
+    r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*"
+    r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})"
+)
+
+
+def milliseconds(parts: tuple[str, ...]) -> int:
+    h, m, s, ms = map(int, parts)
+    return (((h * 60) + m) * 60 + s) * 1000 + ms
+
+
 def srt_facts(path: Path) -> dict:
     text = path.read_text(encoding="utf-8-sig")
-    blocks = [block for block in re.split(r"\r?\n\r?\n", text.strip()) if block.strip()]
-    timestamps = re.findall(
-        r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*"
-        r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})",
-        text,
-    )
+    timestamps = TIMESTAMP_PATTERN.findall(text)
+    if not timestamps:
+        raise ValueError("no valid subtitle cues or timestamps")
 
-    def milliseconds(parts: tuple[str, ...]) -> int:
-        h, m, s, ms = map(int, parts)
-        return (((h * 60) + m) * 60 + s) * 1000 + ms
+    ranges = [
+        (milliseconds(timestamp[:4]), milliseconds(timestamp[4:]))
+        for timestamp in timestamps
+    ]
+    invalid_range = next(((start, end) for start, end in ranges if end < start), None)
+    if invalid_range:
+        start, end = invalid_range
+        raise ValueError(f"cue ends before it starts: {start}ms -> {end}ms")
 
-    end_ms = milliseconds(timestamps[-1][4:]) if timestamps else None
-    return {"path": str(path.resolve()), "cue_count": len(blocks), "last_end_ms": end_ms}
+    first_start_ms = min(start for start, _ in ranges)
+    last_end_ms = max(end for _, end in ranges)
+    return {
+        "path": str(path.resolve()),
+        "cue_count": len(ranges),
+        "first_start_ms": first_start_ms,
+        "last_end_ms": last_end_ms,
+        "content_duration_seconds": (last_end_ms - first_start_ms) / 1000,
+        "timeline_duration_seconds": last_end_ms / 1000,
+    }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("video", type=Path)
-    parser.add_argument("--srt", type=Path)
+    parser.add_argument("video", nargs="?", type=Path)
+    parser.add_argument("--srt", required=True, type=Path)
     args = parser.parse_args()
 
-    if not args.video.is_file():
+    if args.video and not args.video.is_file():
         parser.error(f"video not found: {args.video}")
-    if args.srt and not args.srt.is_file():
+    if not args.srt.is_file():
         parser.error(f"SRT not found: {args.srt}")
-    if not shutil.which("ffprobe"):
+    if args.video and not shutil.which("ffprobe"):
         print("ffprobe is required but was not found on PATH", file=sys.stderr)
         return 2
 
-    command = [
-        "ffprobe", "-v", "error", "-show_entries",
-        "format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate:stream_tags=rotate:stream_side_data=rotation",
-        "-of", "json", str(args.video),
-    ]
-    result = subprocess.run(command, check=True, capture_output=True, text=True)
-    raw = json.loads(result.stdout)
-    video_stream = next((s for s in raw.get("streams", []) if s.get("codec_type") == "video"), {})
-    width = video_stream.get("width")
-    height = video_stream.get("height")
-    rotation = display_rotation(video_stream)
-    display_width, display_height, orientation = display_orientation(width, height, rotation)
+    try:
+        subtitle_facts = srt_facts(args.srt)
+    except (OSError, UnicodeError, ValueError) as error:
+        parser.error(f"invalid SRT: {error}")
 
-    output = {
-        "video": {
+    raw: dict = {"streams": []}
+    video_facts = None
+    if args.video:
+        command = [
+            "ffprobe", "-v", "error", "-show_entries",
+            "format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate:stream_tags=rotate:stream_side_data=rotation",
+            "-of", "json", str(args.video),
+        ]
+        result = subprocess.run(command, check=True, capture_output=True, text=True)
+        raw = json.loads(result.stdout)
+        video_stream = next((s for s in raw.get("streams", []) if s.get("codec_type") == "video"), {})
+        width = video_stream.get("width")
+        height = video_stream.get("height")
+        rotation = display_rotation(video_stream)
+        display_width, display_height, orientation = display_orientation(width, height, rotation)
+        video_facts = {
             "path": str(args.video.resolve()),
             "duration_seconds": float(raw.get("format", {}).get("duration", 0)),
             "width": width,
@@ -99,10 +126,17 @@ def main() -> int:
             "orientation": orientation,
             "fps": parse_rate(video_stream.get("avg_frame_rate") or video_stream.get("r_frame_rate", "")),
             "codec": video_stream.get("codec_name"),
-        },
+        }
+
+    output = {
+        "mode": "talking-head" if args.video else "subtitle-only",
+        "video": video_facts,
         "streams": raw.get("streams", []),
-        "srt": srt_facts(args.srt) if args.srt else None,
-        "note": "Orientation uses display dimensions after applying rotation metadata. Ask the user only when it cannot be determined.",
+        "srt": subtitle_facts,
+        "note": (
+            "Talking-head orientation uses display dimensions after rotation metadata. "
+            "Subtitle-only mode has no source orientation and uses SRT timing as its timeline."
+        ),
     }
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0
