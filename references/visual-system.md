@@ -11,6 +11,8 @@
 - Mixed-background contrast
 - Density and variety
 - Motion language
+- Optional visual presets
+- Liquid Glass card surface
 - Editorial HUD baseline
 
 ## Direction selection
@@ -24,12 +26,20 @@ Choose visuals from meaning first:
 
 Do not suppress clouds, stamps, doors, bubbles, icon arrays, or other concrete devices merely because they can be executed badly. Judge them by composition, material, motion, readability, and feasibility.
 
+A named visual preset is a secondary treatment, never the source of the shot concept. Select a preset only when the user explicitly chooses it. Otherwise let AI derive the palette and material language from meaning, source media when present, readability, and the selected visual direction; treat any palette, brand color, light/dark preference, style reference, or color restriction volunteered by the user as a constraint. A preset may affect color, type, surface, and motion character, but it cannot replace semantic translation or override the selected input mode, mandatory card-native layout, full-screen state rules, speaker safety, information density, or the prohibition on generic decorative lines.
+
+Liquid Glass is a separately asked, light-only card-surface option. Use it only when Gate 1 records `cardSurfaceStyle: liquid-glass`; otherwise keep `standard`. Read [liquid-glass-style.md](liquid-glass-style.md) when selected. Use only `aurora-light`, `ice-light`, or `titanium-light`, default to `ice-light`, and never derive a dark Liquid Glass variant. It changes the local surface and environment tokens of card-native states, not their layout, semantics, or state vocabulary.
+
 ## Mandatory card-native stage
 
 - Use a fixed card-native grid for every staged, non-full-screen shot. Do not offer or create a free-form staged-layout branch.
 - Treat `left`, `right`, `corner`, `hidden`, and `split` as stage meanings that must resolve to explicit media and content cells in the grid, not as floating windows placed at arbitrary coordinates.
-- Allow full-screen speaker shots at the frequency selected in intake. Card-native staging is mandatory whenever the shot is not full-screen; it does not prohibit the user from choosing a full-screen-heavy edit. Use `full-editorial` as the ordinary full-screen presentation, `full-editorial-rest` for an internal breath that preserves the rail, and `full-clean` only when the approved plan intentionally removes the rail.
-- When the speaker is shy, recommend or use a smaller speaker media cell in staged shots where possible, but do not reduce full-screen frequency below the user's selected staging preference.
+- Allow full-screen speaker shots at the frequency selected in intake. Card-native staging is mandatory whenever the shot is not full-screen; it does not prohibit the user from choosing a full-screen-heavy edit. Use `full-editorial` as the ordinary full-screen presentation, `full-editorial-rest` for an internal breath that preserves the rail, and `full-clean` only when the recorded Gate 3 plan intentionally removes the rail.
+- When the speaker is shy, use the authoritative reduced-prominence profile in every card-native shot: default to `speakerMediaSize: compact`, measure bounds against the final canvas, and require width, height, and area caps to pass together. Do not reduce full-screen frequency below the user's selected staging preference.
+- Give every pane one semantic responsibility. Omit, merge, or shrink support panes whose content does not justify their area; never create a large lower card for one short label or metric.
+- Reassign the grid tracks released by a shy speaker to the main semantic visual, a compact evidence pane, or visible environment. Do not preserve a dead speaker footprint.
+- Keep the bottom of the card envelope at least `max(28px, 2.5% of canvas height)` above the caption plate. This is a visible gap, not merely non-overlap.
+- Use color differences only for current semantic focus or a real state. Do not arbitrarily highlight one equal tile to manufacture contrast.
 
 The speaker-specific rules above apply only to `talking-head`.
 
@@ -63,12 +73,14 @@ Default horizontal output is `1920 × 1080`; default vertical output is `1080 ×
 Horizontal composition:
 
 - in `talking-head`, reserve approximately 58–68% of the width for information cells when the speaker occupies a side media cell in the card-native grid;
+- under `speakerVisibilityPreference: shy`, release substantially more space to information: keep side speaker cells within the authoritative `18% W / 52% H / 9% area` caps and corner cells within `15% W / 42% H / 6% area`; a tall portrait spanning most of the frame height is not compact;
 - keep primary type roughly 80–180 px and captions roughly 52–60 px at 1080p;
 - avoid treating a horizontal source as a narrow vertical crop.
 
 Vertical composition:
 
 - in `talking-head`, prefer upper/lower grid regions, a shoulder-side information column, or a deliberate small speaker media cell inside the card-native grid;
+- under `speakerVisibilityPreference: shy`, keep the compact speaker cell within `32% W / 34% H / 9% area` of the final canvas;
 - in `subtitle-only`, use the full safe canvas for the graphic grid without reserving a vacant speaker column;
 - keep primary type roughly 72–150 px and captions roughly 44–56 px at 1080 × 1920;
 - reserve platform UI margins and avoid critical content at the extreme top, bottom, and right edge.
@@ -112,6 +124,23 @@ Organize each shot as `setup → intro → support → focus → resolve → han
 - Stagger related labels by 2–4 frames and digits by 1–2 frames.
 - Prefer transform, opacity, clip paths, masks, and SVG stroke progress.
 - Avoid sustained layout animation, large blur, heavy filters, bounce, elastic motion, random flight, and meaningless flashing.
+
+## Optional visual presets
+
+### `liquid-glass` (Gate 1 opt-in)
+
+Use the built-in Liquid Glass system only after the user selects it. Follow [liquid-glass-style.md](liquid-glass-style.md) for the three light background presets, card-material tokens, scope, contrast, speaker safety, content-density rules, caption clearance, and implementation contract. Do not reinterpret it as generic website glassmorphism, an admin dashboard, or a full-screen treatment.
+
+### `chronixel` (explicit opt-in only)
+
+Use the Chronixel-inspired treatment only when the user explicitly selects it in the recorded direction. Its available cues are a dark editorial base, restrained orange gradient accents, glass-like surfaces, and a geometric sans-serif title voice. Treat those cues as adjustable tokens, not a mandatory template or a replacement for the final recorded palette or user-supplied palette constraints.
+
+- Keep every staged shot in the same card-native grid and retain the exact `talking-head` or `subtitle-only` state vocabulary. The preset does not create a free-form layout branch.
+- In `talking-head`, preserve the source video, confirmed `full-editorial` side, material-reserve side, persistent rail behavior, and face/gesture safety. Glass surfaces must remain local to recorded information bounds and cannot become a broad readability wash over the source.
+- In `subtitle-only`, fill the canvas through semantic typography, data, diagrams, and the recorded graphic states; do not imitate a missing speaker window or turn every scene into a dashboard.
+- Follow the default no-accent-lines rule. Orange strokes, progress bars, diagonal slashes, underlines, and glowing dividers are not generic preset decoration; use a line only when it encodes a specific relationship or value, apart from the one permitted `full-editorial` header marker.
+- Use the requested font only when its files and license are available to the project. Otherwise choose a suitable, readable geometric sans-serif fallback and record it in the plan.
+- Preserve contrast, density, cumulative information, boundary exclusivity, and deterministic Remotion motion. Visual atmosphere never justifies subtitle repetition, illegible translucency, excessive glow, or repeated glass cards with different copy.
 
 ## Editorial HUD baseline
 

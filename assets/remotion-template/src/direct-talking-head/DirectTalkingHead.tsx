@@ -1,25 +1,36 @@
 import {parseSrt, type Caption} from '@remotion/captions';
-import {Video} from '@remotion/media';
 import React, {useCallback, useEffect, useState} from 'react';
 import {
   AbsoluteFill,
   CalculateMetadataFunction,
-  Easing,
-  interpolate,
   Sequence,
   staticFile,
-  useCurrentFrame,
   useDelayRender,
   useVideoConfig,
 } from 'remotion';
-import {
-  ExampleFullEditorial,
-  type EditorialSide,
-} from './FullEditorialStage';
+import type {
+  CardSurfaceStyle,
+  EditorialSide,
+  InputMode,
+  LiquidGlassBackground,
+  Orientation,
+  SpeakerPosition,
+  SpeakerVisibilityPreference,
+  SubtitleOnlySceneTable,
+  TalkingHeadSceneTable,
+} from './core/scene-types';
+import {speakerObjectPosition} from './media/SpeakerCrop';
+import {SceneRenderer} from './scenes/SceneRenderer';
 
-export type Orientation = 'horizontal' | 'vertical';
-export type SpeakerPosition = 'left' | 'right' | 'center';
-export type InputMode = 'talking-head' | 'subtitle-only';
+export type {
+  CardSurfaceStyle,
+  InputMode,
+  LiquidGlassBackground,
+  Orientation,
+  SpeakerPosition,
+  SpeakerVisibilityPreference,
+} from './core/scene-types';
+
 export type FullScreenMode = 'clean' | 'editorial';
 
 type BaseProps = {
@@ -27,22 +38,30 @@ type BaseProps = {
   captionsSrc: string;
   outputOrientation: Orientation;
   title: string;
+  cardSurfaceStyle?: CardSurfaceStyle;
+  liquidGlassBackground?: LiquidGlassBackground;
 };
 
 type TalkingHeadProps = BaseProps & {
   inputMode: 'talking-head';
   videoSrc: string;
   sourceSpeakerPosition: SpeakerPosition;
+  speakerVisibilityPreference: SpeakerVisibilityPreference;
   fullScreenMode?: FullScreenMode;
   editorialSide?: EditorialSide;
+  /** Recorded Gate 3 project-level scene data. Existing callers may omit it. */
+  sceneTable?: TalkingHeadSceneTable;
 };
 
 type SubtitleOnlyProps = BaseProps & {
   inputMode: 'subtitle-only';
   videoSrc?: never;
   sourceSpeakerPosition?: never;
+  speakerVisibilityPreference?: never;
   fullScreenMode?: never;
   editorialSide?: never;
+  /** Recorded Gate 3 project-level scene data. Existing callers may omit it. */
+  sceneTable?: SubtitleOnlySceneTable;
 };
 
 export type DirectTalkingHeadProps = TalkingHeadProps | SubtitleOnlyProps;
@@ -73,109 +92,6 @@ export const calculateDirectTalkingHeadMetadata: CalculateMetadataFunction<
     ),
     props,
   };
-};
-
-const clamp = {
-  extrapolateLeft: 'clamp' as const,
-  extrapolateRight: 'clamp' as const,
-};
-
-const enterProgress = (frame: number, from = 0, duration = 18) =>
-  interpolate(frame, [from, from + duration], [0, 1], {
-    ...clamp,
-    easing: Easing.bezier(0.16, 1, 0.3, 1),
-  });
-
-const GraphicOnlyStage: React.FC<{
-  title: string;
-  orientation: Orientation;
-}> = ({title, orientation}) => {
-  const frame = useCurrentFrame();
-  const enter = enterProgress(frame, 4, 24);
-  const vertical = orientation === 'vertical';
-  const gap = vertical ? 24 : 30;
-
-  return (
-    <AbsoluteFill
-      style={{
-        padding: vertical ? '110px 64px 300px' : '70px 90px 190px',
-        display: 'grid',
-        gridTemplateColumns: vertical ? 'repeat(6, 1fr)' : 'repeat(12, 1fr)',
-        gridTemplateRows: vertical ? 'repeat(10, 1fr)' : 'repeat(6, 1fr)',
-        gap,
-        fontFamily: 'Arial, "PingFang SC", sans-serif',
-        transform: `translateY(${(1 - enter) * 36}px)`,
-        opacity: enter,
-      }}
-    >
-      <div
-        style={{
-          gridColumn: vertical ? '1 / 7' : '1 / 9',
-          gridRow: vertical ? '1 / 7' : '1 / 7',
-          borderRadius: vertical ? 42 : 48,
-          background: '#fffdf8',
-          padding: vertical ? 54 : 64,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          boxShadow: '0 20px 70px rgba(30,32,36,.10)',
-        }}
-      >
-        <div
-          style={{
-            color: '#6c6f76',
-            fontSize: vertical ? 30 : 28,
-            fontWeight: 750,
-            letterSpacing: 2,
-          }}
-        >
-          GRAPHIC STAGE / SRT TIMELINE
-        </div>
-        <div
-          style={{
-            color: '#17191d',
-            fontSize: vertical ? 92 : 108,
-            fontWeight: 850,
-            lineHeight: 1.04,
-          }}
-        >
-          {title}
-        </div>
-      </div>
-      <div
-        style={{
-          gridColumn: vertical ? '1 / 4' : '9 / 13',
-          gridRow: vertical ? '7 / 11' : '1 / 4',
-          borderRadius: vertical ? 36 : 42,
-          background: '#252a35',
-          color: '#fffdf8',
-          padding: vertical ? 38 : 42,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{fontSize: vertical ? 26 : 24, opacity: 0.72}}>INPUT MODE</div>
-        <div style={{fontSize: vertical ? 46 : 48, fontWeight: 820}}>字幕驱动</div>
-      </div>
-      <div
-        style={{
-          gridColumn: vertical ? '4 / 7' : '9 / 13',
-          gridRow: vertical ? '7 / 11' : '4 / 7',
-          borderRadius: vertical ? 36 : 42,
-          background: '#dfe7d8',
-          color: '#203027',
-          padding: vertical ? 38 : 42,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{fontSize: vertical ? 26 : 24, opacity: 0.7}}>VISUAL SYSTEM</div>
-        <div style={{fontSize: vertical ? 42 : 44, fontWeight: 820}}>无人像图形舞台</div>
-      </div>
-    </AbsoluteFill>
-  );
 };
 
 const Captions: React.FC<{src: string; orientation: Orientation}> = ({
@@ -212,12 +128,20 @@ const Captions: React.FC<{src: string; orientation: Orientation}> = ({
           Math.round(((caption.endMs - caption.startMs) / 1000) * fps),
         );
         return (
-          <Sequence key={`${caption.startMs}-${index}`} from={from} durationInFrames={durationInFrames}>
+          <Sequence
+            key={`${caption.startMs}-${index}`}
+            from={from}
+            durationInFrames={durationInFrames}
+            premountFor={fps}
+          >
             <AbsoluteFill
               style={{
                 justifyContent: 'flex-end',
                 alignItems: 'center',
-                padding: orientation === 'vertical' ? '0 64px 150px' : '0 80px 58px',
+                padding:
+                  orientation === 'vertical'
+                    ? '0 64px 150px'
+                    : '0 80px 58px',
               }}
             >
               <div
@@ -244,39 +168,124 @@ const Captions: React.FC<{src: string; orientation: Orientation}> = ({
   );
 };
 
+const defaultTalkingHeadSceneTable = (
+  title: string,
+  durationInFrames: number,
+  fullScreenMode: FullScreenMode,
+): TalkingHeadSceneTable => ({
+  inputMode: 'talking-head',
+  activeVersions: {'example-intro': 1},
+  versions: [
+    {
+      sceneId: 'example-intro',
+      version: 1,
+      parentVersion: null,
+      from: 0,
+      durationInFrames,
+      stage: fullScreenMode === 'clean' ? 'full-clean' : 'full-editorial',
+      content: {
+        eyebrow: 'GATE 3 SCENE TABLE',
+        kicker: '项目配置驱动的可替换示例',
+        headline: title,
+        supportingText: '将 Gate 3 镜头与 active version 写入 sceneTable。',
+        items: ['稳定 sceneId', '显式 active version', '舞台按语义分发'],
+        accent: '#42d4ff',
+      },
+      semantic: {
+        spokenMeaning: 'Gate 3 导演方案通过项目级场景表驱动画面。',
+        viewerFeeling: '清晰、可控',
+        visualMetaphor: '一个稳定注册表把语义镜头分发到对应舞台。',
+        minimalCopy: ['sceneId', 'active version', 'stage'],
+        motionIntent: '让信息逐项建立，表达从计划到实现的确定性。',
+        assetNeeds: 'none',
+        creativeDirectionId: 'DIR-EXAMPLE',
+        noveltyNote: 'Starter fallback only; replace it with the recorded Gate 3 scene.',
+      },
+      revisionType: 'structure',
+      revisionNote: 'Initial starter fallback',
+      compositionId: 'ExampleIntroV1',
+      outputPath: 'out/scenes/example-intro/v1.mp4',
+    },
+  ],
+});
+
+const defaultSubtitleOnlySceneTable = (
+  title: string,
+  durationInFrames: number,
+): SubtitleOnlySceneTable => ({
+  inputMode: 'subtitle-only',
+  activeVersions: {'example-intro': 1},
+  versions: [
+    {
+      sceneId: 'example-intro',
+      version: 1,
+      parentVersion: null,
+      from: 0,
+      durationInFrames,
+      stage: 'graphic-grid',
+      content: {
+        eyebrow: 'SUBTITLE-ONLY / SCENE TABLE',
+        kicker: 'SRT timeline',
+        headline: title,
+        supportingText: '此模式只挂载图形舞台与字幕，不创建视频、音频或人物占位。',
+        items: ['语义图形', '信息关系', '结论推进'],
+        accent: '#5b72ff',
+      },
+      semantic: {
+        spokenMeaning: '字幕时间线可以驱动完整的无人像语义图形舞台。',
+        viewerFeeling: '完整、有节奏',
+        visualMetaphor: '三个信息格从语义走向关系与结论。',
+        minimalCopy: ['语义图形', '信息关系', '结论推进'],
+        motionIntent: '按阅读顺序建立信息，表达结论推进。',
+        assetNeeds: 'none',
+        creativeDirectionId: 'DIR-EXAMPLE',
+        noveltyNote: 'Starter fallback only; replace it with the recorded Gate 3 scene.',
+      },
+      revisionType: 'structure',
+      revisionNote: 'Initial starter fallback',
+      compositionId: 'ExampleGraphicIntroV1',
+      outputPath: 'out/scenes/example-graphic-intro/v1.mp4',
+    },
+  ],
+});
+
 export const DirectTalkingHead: React.FC<DirectTalkingHeadProps> = (props) => {
-  const objectPosition = props.inputMode === 'talking-head'
-    ? props.sourceSpeakerPosition === 'left'
-      ? '30% 50%'
-      : props.sourceSpeakerPosition === 'right'
-        ? '70% 50%'
-        : '50% 50%'
-    : undefined;
+  const {durationInFrames} = useVideoConfig();
 
   return (
-    <AbsoluteFill style={{background: '#f2efe8', overflow: 'hidden'}}>
+    <AbsoluteFill style={{background: '#ece9e1', overflow: 'hidden'}}>
       {props.inputMode === 'talking-head' ? (
-        <>
-          <Video
-            src={staticFile(props.videoSrc)}
-            objectFit="cover"
-            style={{
-              display: 'block',
-              width: '100%',
-              height: '100%',
-              objectPosition,
-            }}
-          />
-          {(props.fullScreenMode ?? 'editorial') === 'editorial' ? (
-            <ExampleFullEditorial
-              title={props.title}
-              orientation={props.outputOrientation}
-              side={props.editorialSide ?? 'left'}
-            />
-          ) : null}
-        </>
+        <SceneRenderer
+          inputMode="talking-head"
+          orientation={props.outputOrientation}
+          sceneTable={
+            props.sceneTable ??
+            defaultTalkingHeadSceneTable(
+              props.title,
+              durationInFrames,
+              props.fullScreenMode ?? 'editorial',
+            )
+          }
+          videoSrc={staticFile(props.videoSrc)}
+          speakerObjectPosition={speakerObjectPosition(
+            props.sourceSpeakerPosition,
+          )}
+          speakerVisibilityPreference={props.speakerVisibilityPreference}
+          editorialSide={props.editorialSide ?? 'left'}
+          cardSurfaceStyle={props.cardSurfaceStyle ?? 'standard'}
+          liquidGlassBackground={props.liquidGlassBackground ?? 'ice-light'}
+        />
       ) : (
-        <GraphicOnlyStage title={props.title} orientation={props.outputOrientation} />
+        <SceneRenderer
+          inputMode="subtitle-only"
+          orientation={props.outputOrientation}
+          sceneTable={
+            props.sceneTable ??
+            defaultSubtitleOnlySceneTable(props.title, durationInFrames)
+          }
+          cardSurfaceStyle={props.cardSurfaceStyle ?? 'standard'}
+          liquidGlassBackground={props.liquidGlassBackground ?? 'ice-light'}
+        />
       )}
       <Captions src={props.captionsSrc} orientation={props.outputOrientation} />
     </AbsoluteFill>
