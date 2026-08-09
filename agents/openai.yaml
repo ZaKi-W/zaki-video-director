@@ -1,4 +1,4 @@
 interface:
   display_name: "Zaki 视频导演"
-  short_description: "SRT 驱动的全屏 Editorial、卡片舞台与无人像视频导演"
-  default_prompt: "使用 $zaki-video-director 根据当前工作区的 SRT 制作视频：有明确口播视频时采用 talking-head，全屏镜头使用用户确认侧的 Editorial Overlay，未选择时默认左侧并预留右侧给未来素材；同一段落的单侧黑底 rail 常驻，特效内容连续且互斥切换，不把黑底绑进每个镜头。非全屏镜头使用卡片原生舞台。没有视频时先确认是否采用静音的 subtitle-only 无人像模式。先生成导演方案，确认后再实现 Remotion 预览。"
+  short_description: "SRT 语义导演、场景版本与双模式 Remotion 工作流"
+  default_prompt: "使用 $zaki-video-director 将当前工作区的 SRT 转译成语义视觉：所有问诊只需回复数字、是或否、或跳过；由 AI 自主确定配色；Liquid Glass 仅使用亮色版本；方案默认直接执行，也可由我选择先确认，再生成可追溯场景版本的 Remotion 预览。"

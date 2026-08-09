@@ -4,9 +4,11 @@
 
 - Intake record
 - Analysis
+- Semantic visual direction
 - Stage planning
 - Director's plan contract
-- Approval behavior
+- Scene versioning
+- Plan handoff behavior
 
 ## Intake record
 
@@ -21,7 +23,11 @@ Place this block near the top of every director's plan:
 - 片长依据：源视频与 SRT / SRT 最后结束时间 + 1 秒
 - 最终成片方向：横屏 / 竖屏
 - 舞台布局系统：全屏 Editorial + 卡片原生网格
-- 整体色系：浅色 / 暗色 / 用户色板或参考 / AI 决定后的明确色板
+- `cardSurfaceStyle`：`standard`（默认）/ `liquid-glass`
+- Liquid Glass 配置：不适用 / `liquidGlassBackground`、`liquidGlassTone`、文字与强调色 token
+- `planReviewMode`：`confirm-before-implementation` / `auto-continue`（默认）
+- 配色决策来源：AI 自主（默认）/ 用户主动提供的品牌色、色板、明暗倾向或风格约束
+- 最终明确色板：画布或舞台背景、主文字、辅助文字、主要语义强调色、必要状态色及具体值
 - 补充信息：用户补充内容 / 无补充
 - 输出规格：宽 × 高，fps
 
@@ -29,7 +35,7 @@ Place this block near the top of every director's plan:
 
 - 源视频方向：自动探测的横屏 / 竖屏 / 方形（记录显示尺寸与旋转元数据）
 - 人物初始位置：左侧 / 右侧 / 中间
-- 人物出镜偏好：害羞（舞台镜头中尽量使用较小人物媒体格）/ 正常
+- `speakerVisibilityPreference`：`shy`（卡片镜头强制 reduced-prominence profile）/ `normal`
 - 人物舞台倾向：1 始终全屏 / 2 多数 full-editorial / 3 full-editorial 与卡片舞台均衡 / 4 多数卡片舞台 / 5 始终卡片舞台 / 6 AI 决定比例
 - 全屏 Editorial 特效侧：左侧（推荐与默认）/ 右侧 / 不适用
 - 未来素材预留侧：与 Editorial 相反的一侧 / 不适用
@@ -44,7 +50,11 @@ Place this block near the top of every director's plan:
 
 Require one valid SRT. Honor an explicit subtitle-only request without scanning videos. Otherwise use `scripts/discover_inputs.py`: confirm subtitle-only once when no video exists, or ask the user to choose a video or no-video mode when candidates remain ambiguous. Probe the resolved inputs with `scripts/probe_media.py`.
 
-For `talking-head`, determine source orientation from the probe and ask the applicable speaker questions in the required order. For `subtitle-only`, ask only final orientation, color direction, and optional supplemental information; do not ask speaker questions or run cross-orientation composition. Do not ask whether to enable card-native layout or ask for the publishing platform in either mode.
+For `talking-head`, determine source orientation from the probe and ask the applicable speaker questions in the required order. For `subtitle-only`, ask only final orientation, Liquid Glass preference, plan-confirmation preference, and optional supplemental information; do not ask speaker questions or run cross-orientation composition. Ask one question at a time. Number mutually exclusive options and accept only the digit; phrase binary questions for “是/否”; accept “跳过” for optional supplemental information. Ask once in either mode whether card-native scenes should use Liquid Glass; default to `cardSurfaceStyle: standard` when skipped. Do not ask for color direction in either mode: choose it autonomously unless the user volunteered palette, brand, style, light/dark, or color restrictions, and record the resulting concrete palette in the plan. Do not ask whether to enable card-native layout or ask for the publishing platform in either mode.
+
+Record `planReviewMode` as `confirm-before-implementation` or `auto-continue`. Infer `confirm-before-implementation` from explicit instructions to show the plan first or wait before implementation; infer `auto-continue` from explicit instructions to proceed directly. Ask once when unresolved, and default to `auto-continue` when the user skips or does not answer.
+
+Record `cardSurfaceStyle` as `liquid-glass` only after an explicit yes or equivalent request; otherwise use `standard`. When selected, read [liquid-glass-style.md](liquid-glass-style.md), select and record one of the three light-only backgrounds, default to `ice-light`, record `liquidGlassTone: light`, and keep the style scoped to card-native states. Never create dark Liquid Glass; use `standard` for dark visual directions.
 
 ## Analysis
 
@@ -54,9 +64,19 @@ For `talking-head`, determine source orientation from the probe and ask the appl
 4. Give every beat one visible event. Prefer transforming or handing off an element to a hard reset.
 5. Mark subtitle safe areas in both modes; mark face and gesture safe areas only in `talking-head`.
 
+## Semantic visual direction
+
+Read [semantic-visual-direction.md](semantic-visual-direction.md) before turning the beat map into shots. Translate the meaning of the speech into a visible relationship, change, or piece of evidence; do not use the subtitle itself as the visual concept. On-screen copy may repeat an indispensable term, number, or conclusion, but it must not become a line-by-line restatement of the narration.
+
+Lock one `creativeDirectionId` across a coherent chapter or semantic block so nearby shots share a visual grammar. The block boundary follows the argument, not a fixed number of scenes: do not rotate styles every five shots or impose another mechanical cadence. Within that direction, vary the semantic device, composition, and motion only when the content requires it.
+
+Maintain the novelty ledger defined in [semantic-visual-direction.md](semantic-visual-direction.md) while planning. Before accepting a shot into the plan, compare it with nearby shots and note how it avoids repeating an already-used metaphor, composition, or motion pattern. Novelty must remain subordinate to comprehension, the selected mode, the card-native system, speaker safety, and Remotion feasibility.
+
 ## Stage planning
 
 Use the card-native grid as the mandatory layout system for every staged, non-full-screen shot. Do not create a regular or free-form staged-layout branch. Full-screen shots use declared safety regions rather than the card grid.
+
+When `cardSurfaceStyle` is `liquid-glass`, preserve every grid and stage decision below and replace only the card-surface layer using [liquid-glass-style.md](liquid-glass-style.md). Choose one film-wide background by default. Do not apply it automatically to full-screen states or use background changes as a substitute for semantic scene variety.
 
 For `talking-head`, define a small vocabulary of reusable stage states before designing shots:
 
@@ -79,7 +99,9 @@ Apply the confirmed speaker staging preference when building the stage-state map
 - `5`: never use either full-screen state; keep the speaker inside the card-native stage system throughout;
 - `6`: choose the full-screen/card-stage balance from the content and Remotion feasibility constraints, but keep every non-full shot inside the card-native grid.
 
-If the speaker is shy, use a smaller speaker media cell where the selected stage state allows. Do not override the selected staging preference: a shy speaker may still choose option `1`, option `2`, or any other option containing full-screen shots, and the resulting stage-state map must preserve that choice. Option `1` still means full-screen speaker visibility for the entire film.
+If the speaker is shy, default every card-native scene to `speakerMediaSize: compact`; do not leave the preference as prose. Record final-canvas-relative `speakerBoundsPct`, `speakerAreaPct`, and `speakerCropFocus` for each card scene. Enforce all width, height, and area limits from the authoritative reduced-prominence profile simultaneously. In horizontal output, a narrow but nearly full-height portrait is a failure even when the information region remains wide. Use `card-hidden` when a compact crop cannot retain the necessary face or gesture. A per-scene `speakerMediaSize: standard` override requires `speakerSizeException` with a concrete semantic or user-requested reason.
+
+Do not override the selected staging preference: a shy speaker may still choose option `1`, option `2`, or any other option containing full-screen shots, and the resulting stage-state map must preserve that choice. Option `1` still means full-screen speaker visibility for the entire film. Full-screen states are outside the reduced-prominence card limits.
 
 For every `full-editorial` shot, use the user-confirmed editorial side; recommend and default to left if the user did not choose. Never infer or switch it from speaker position or negative space. Declare the numeric information region, opposite material-reserve region, speaker protection region, caption safe region, recurring header copy, semantic accent, cumulative timeline events, overflow-sensitive hero lines, exit or handoff, and rail lifecycle. A centered speaker may remain centered when the confirmed side is safe. Keep readable content in reserved flex/grid slots inside one content viewport; ordinary editorial copy must not enter the reserve region. Follow [full-editorial-overlay.md](full-editorial-overlay.md).
 
@@ -110,7 +132,7 @@ For cross-orientation `talking-head` output, present the proposed canvas with nu
 The saved Markdown plan must contain:
 
 1. confirmed input mode, intake, SRT facts, and applicable media facts;
-2. creative thesis and selected visual language;
+2. plan-confirmation preference, `cardSurfaceStyle`, applicable Liquid Glass background/tone/tokens, palette decision source, concrete final palette, creative thesis, and selected visual language;
 3. canvas, safe areas, and composition strategy;
 4. chapter table;
 5. mode-appropriate stage-state map;
@@ -118,14 +140,42 @@ The saved Markdown plan must contain:
 7. transition and handoff logic;
 8. Remotion implementation constraints.
 
-For every shot specify time range, spoken meaning, stage state, primary visual, timeline events, and handoff. Include speaker state only in `talking-head`. For `full-editorial`, also include all safety-region, overflow, persistent-rail, content-slot, and boundary-exclusivity fields required above. Avoid implementation-only descriptions such as “show a card” when the semantic image is still undecided.
+For every shot specify the following semantic fields in addition to its time range, stage state, timeline events, and handoff:
 
-## Approval behavior
+- `spokenMeaning`: the claim, relationship, turn, or action the narration communicates, rather than a subtitle transcription;
+- `viewerFeeling`: the intended audience response, such as clarity, tension, confidence, urgency, or relief;
+- `visualMetaphor`: the concrete visual system, relationship, or data behavior that makes the meaning legible;
+- `minimalCopy`: only the terms, numbers, labels, or conclusion that must remain readable on screen;
+- `motionIntent`: what the movement communicates, not merely the animation technique;
+- `assetNeeds`: supplied asset requirements, or `none` when typography, data, diagrams, masks, and SVG are sufficient;
+- `creativeDirectionId`: the selected chapter- or semantic-block-level direction used by the shot;
+- `noveltyNote`: how the shot develops or differs from nearby entries in the novelty ledger without introducing arbitrary style churn.
+
+Also record the primary visual. Include speaker state only in `talking-head`. For `full-editorial`, include all safety-region, overflow, persistent-rail, content-slot, and boundary-exclusivity fields required above. Avoid implementation-only descriptions such as “show a card” when the semantic image is still undecided. `minimalCopy` does not replace the subtitle track or authorize subtitle repetition as decoration.
+
+For each `talking-head` card-native shot, also record:
+
+- `speakerMediaSize`: `compact` / `standard` / not applicable for `card-hidden`;
+- `speakerBoundsPct`: `x`, `y`, `width`, and `height` against the final output canvas;
+- `speakerAreaPct`: `width × height`, also against the final canvas;
+- `speakerCropFocus`: face / head-and-shoulders / gesture / object;
+- `speakerSizeException`: `none` or one shot-specific reason.
+
+When `speakerVisibilityPreference` is `shy`, reject the plan if any card shot exceeds a width, height, or area cap without a valid exception. Do not accept a layout whose speaker cell remains the largest or most visually dominant card.
+
+## Scene versioning
+
+When a scene is revised after the Gate 3 plan or an implemented preview exists, follow [scene-versioning.md](scene-versioning.md). Keep the earlier scene version immutable, create a child version, and update the scene registry's `activeVersion`. The main timeline must resolve and render only that active version; inactive versions remain available for traceability and rollback but must not be mounted alongside it.
+
+Record `sceneId`, `version`, `parentVersion`, `activeVersion`, `revisionType`, `revisionNote`, `compositionId`, and `outputPath` for every versioned scene chain. Keep `activeVersion` as the chain's registry pointer; keep the remaining version records immutable. Versioning does not bypass Gate 3 or Gate 4: revise the plan when the creative decision changes, then follow the recorded plan-confirmation preference before updating the preview. Do not create a visual comparison by default; make one only when the user explicitly requests it.
+
+## Plan handoff behavior
 
 After saving the plan:
 
 - summarize the creative direction and file location;
 - state any unresolved risks;
-- stop without editing implementation code.
+- if `planReviewMode` is `confirm-before-implementation`, stop without editing implementation code and wait for explicit approval;
+- if `planReviewMode` is `auto-continue`, continue directly into implementation without asking for approval.
 
-Treat “approved,” “按这个实现,” or an equivalent explicit instruction as approval. A request to revise a shot is not approval for implementation.
+For `confirm-before-implementation`, treat “approved,” “按这个实现,” or an equivalent explicit instruction as approval. A request to revise a shot is not approval for implementation. For `auto-continue`, saving the complete plan finishes Gate 3 unless an unresolved blocker still requires user input. Neither preference skips the implementation preview handoff or explicit final-render authorization.

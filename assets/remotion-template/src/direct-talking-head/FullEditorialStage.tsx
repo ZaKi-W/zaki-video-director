@@ -6,9 +6,12 @@ import {
   Sequence,
   useCurrentFrame,
 } from 'remotion';
-import type {Orientation} from './DirectTalkingHead';
+import type {
+  EditorialSide as SceneEditorialSide,
+  Orientation,
+} from './core/scene-types';
 
-export type EditorialSide = 'left' | 'right';
+export type EditorialSide = SceneEditorialSide;
 
 export type FullEditorialStageProps = {
   orientation: Orientation;
@@ -196,7 +199,7 @@ const EditorialReveal: React.FC<{
 };
 
 /**
- * Demonstrates the approved visual grammar only. Replace this copy and timing
+ * Demonstrates the recorded visual grammar only. Replace this copy and timing
  * with the director's scene table; do not repeat this exact composition across
  * the film.
  */

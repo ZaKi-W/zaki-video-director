@@ -12,16 +12,21 @@ const talkingHeadDefaultProps: DirectTalkingHeadProps = {
   captionsSrc: 'captions.srt',
   outputOrientation: 'horizontal',
   sourceSpeakerPosition: 'center',
+  speakerVisibilityPreference: 'normal',
+  cardSurfaceStyle: 'standard',
+  liquidGlassBackground: 'ice-light',
   fullScreenMode: 'editorial',
   editorialSide: 'left',
-  title: '已确认方案后替换本示例',
+  title: 'Gate 3 方案完成后替换本示例',
 };
 
 const subtitleOnlyDefaultProps: DirectTalkingHeadProps = {
   inputMode: 'subtitle-only',
   captionsSrc: 'captions.srt',
   outputOrientation: 'horizontal',
-  title: '已确认方案后替换本示例',
+  cardSurfaceStyle: 'standard',
+  liquidGlassBackground: 'ice-light',
+  title: 'Gate 3 方案完成后替换本示例',
 };
 
 const defaultProps: DirectTalkingHeadProps = talkingHeadDefaultProps;

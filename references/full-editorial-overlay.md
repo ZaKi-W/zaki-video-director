@@ -27,7 +27,7 @@ Treat the editorial rail as composition- or chapter-level stage chrome, not as p
 - mount only `FullEditorialScene` content inside shot-level sequences;
 - make effect intervals contiguous, or render an explicit `full-editorial-rest` scene inside the persistent stage when the argument needs a breath;
 - never create an empty timeline gap that unmounts the stage, and never put `FullEditorialStage` inside every shot component;
-- remove the rail only when the approved plan explicitly enters `full-clean`, a card-native stage, or the final whole-stage exit.
+- remove the rail only when the recorded Gate 3 plan explicitly enters `full-clean`, a card-native stage, or the final whole-stage exit.
 
 The black protection layer must therefore not blink, fade, or expose the source background when one left-side effect hands off to the next. Only the header and semantic content are replaceable at a normal boundary.
 
@@ -145,10 +145,10 @@ The bundled template implements this mode in `src/direct-talking-head/FullEditor
 - `FullEditorialStage` owns only the persistent full-height side scrim and confirmed information-side geometry; mount it once outside shot sequences;
 - `FullEditorialScene` owns the replaceable header and one clipped content viewport; mount it inside each shot sequence;
 - shot-specific scene renderers supply `FullEditorialScene` children and their own semantic timing using normal-flow slots;
-- `ExampleFullEditorial` demonstrates cumulative entry only and must be replaced by the approved director's scene table;
+- `ExampleFullEditorial` demonstrates cumulative entry only and must be replaced by the recorded Gate 3 scene table;
 - `fullScreenMode: 'editorial'` is the talking-head default; `editorialSide` defaults to `'left'` and changes only from the user's explicit choice. Set the mode to `'clean'` only when the plan explicitly calls for `full-clean`.
 
-Keep related helpers local to a scene file when possible. Extract a reusable primitive only after two or more approved scenes genuinely share behavior. Do not build a separate component for every business noun or every line of copy.
+Keep related helpers local to a scene file when possible. Extract a reusable primitive only after two or more recorded scenes genuinely share behavior. Do not build a separate component for every business noun or every line of copy.
 
 ## Preview checks
 
